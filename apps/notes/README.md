@@ -1,13 +1,13 @@
 # Notes
 
-Paste your notes from a meeting, a call or a brain dump, and get back what you have to do. Your
-**Scribe** agent finds the actions (who does what, by when), the decisions, the open questions,
+Paste your notes from a meeting, a call or a brain dump, and get back what you have to do. Its
+**Scribe** (a job: a model at work) finds the actions (who does what, by when), the decisions, the open questions,
 and writes a follow-up you can send. Your open actions, from every note, stay on top until you
 tick them.
 
 Everything is in one folder of yours (`notes/`, `actions/`, `messages.jsonl`, as
-[`agent/README.md`](agent/README.md) says): the app reads and writes it, the agent works in it,
-no copy. Notes and actions are plain markdown. A note you drop in `notes/` from any editor is
+[`notes/README.md`](notes/README.md) says): the app reads and writes it, Scribe works in it, no
+copy. Notes and actions are plain markdown. A note you drop in `notes/` from any editor is
 read too.
 
 ## Set it up
@@ -15,9 +15,10 @@ read too.
 **Discover → notes → Install** (or Apps → Get more). Its install page asks:
 
 1. **A folder**, where your notes are kept: a new one (`~/notes`) or one you already use.
-   Handler copies `agent/README.md` into it when it has none.
-2. **Its agent**, Scribe: set up from [`agent/`](agent/) (you choose its model), or one of yours
-   that fits. It reaches nothing but its model.
+   Handler copies `notes/README.md` into it when it has none.
+2. **Who works** on its Scribe: a program on one of your accounts or API keys, and its model.
+   Scribe reaches nothing but that folder and its model (its instructions:
+   [`jobs/scribe.md`](jobs/scribe.md)).
 3. **Who opens it**: tick *you* for your phone.
 4. **What runs by itself**, each off until you turn it on, results in your inbox: notes you
    dropped in the folder turned into actions every 2 hours, and *what's still open for you* on
@@ -52,7 +53,7 @@ cd server && bun install && cd ../ui && bun install && cd ..   # the tools, once
 cd server && bun run test          # the backend's tests (handler runs them before each deploy)
 cd server && bun run check         # its types
 cd ui && bun run build             # the UI handler serves (ui/dist)
-cd server && bun run dev           # preview: backend on 127.0.0.1:8787, folder .data/notes, no agent
+cd server && bun run dev           # preview: backend on 127.0.0.1:8787, folder .data/notes, no Scribe
 cd ui && bun run dev               # preview: UI on 127.0.0.1:5173
 ```
 

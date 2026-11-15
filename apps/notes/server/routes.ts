@@ -1,18 +1,18 @@
 // The backend's routes, all under /api/. GET /api/health answers 200 once the shared folder is
 // there. Everything is the owner's: the Notes are one person's (X-HANDLER-Person is not used).
 //
-//   GET    /api/state                           notes with what the agent made of them, what it told you, your questions
-//   POST   /api/notes                           {text, title?}: saved, then a run of the agent on it
+//   GET    /api/state                           notes with what Scribe made of them, what it told you, your questions
+//   POST   /api/notes                           {text, title?}: saved, then a run of Scribe on it
 //   DELETE /api/notes/:name                     the note and its actions file
 //   POST   /api/notes/:name/actions/:line       {done}: an action ticked (or not)
-//   POST   /api/ask                             {request}: a run of the agent (only from your click)
+//   POST   /api/ask                             {request}: a run of Scribe (only from your click)
 //   POST   /api/actions/:name                   what you ask in a sentence, done by the app's code (actions.ts)
 import { readFile, rename, writeFile } from "node:fs/promises";
 import { act } from "./actions.ts";
 import type { Run } from "./handler.ts";
 import { InputError, missing, type Store } from "./store.ts";
 
-/** One run of the agent you started, kept in the app's own data (asks.json). */
+/** One run of Scribe you started, kept in the app's own data (asks.json). */
 export type Ask = {
   runId?: string; // none: it could not start (`error` says why)
   request: string;
@@ -23,11 +23,11 @@ export type Ask = {
   error?: string;
 };
 
-/** What the routes use: the shared folder, the app's own data folder, the agent. */
+/** What the routes use: the shared folder, the app's own data folder, its Scribe job. */
 export type Context = {
   store: Store;
   data: string; // HANDLER_APP_DATA
-  agent: {
+  scribe: {
     run(request: Request, fields: Record<string, unknown>): Promise<Run>;
     get(id: string): Promise<Run>;
   };
@@ -90,15 +90,15 @@ async function json(req: Request): Promise<Record<string, unknown>> {
   return body && typeof body === "object" && !Array.isArray(body) ? (body as Record<string, unknown>) : {};
 }
 
-/** A run of the agent, kept in asks.json: null once started, else why it could not. */
+/** A run of Scribe, kept in asks.json: null once started, else why it could not. */
 async function start(ctx: Context, req: Request, request: string): Promise<string | null> {
   const asks = await readAsks(ctx);
   let failed: string | null = null;
   try {
-    const run = await ctx.agent.run(req, { request });
+    const run = await ctx.scribe.run(req, { request });
     asks.unshift(fromRun({ runId: run.id, request, at: run.at, state: run.state }, run));
   } catch (e) {
-    failed = (e as Error).message.replace(/^runAgent: /, "");
+    failed = (e as Error).message.replace(/^runJob: /, "");
     asks.unshift({ request, at: new Date().toISOString(), state: "failed", error: failed });
   }
   await writeAsks(ctx, asks);
@@ -112,7 +112,7 @@ async function state(ctx: Context) {
   for (const [i, a] of asks.entries()) {
     if (!a.runId || (a.state !== "waiting" && a.state !== "running")) continue;
     try {
-      const run = await ctx.agent.get(a.runId);
+      const run = await ctx.scribe.get(a.runId);
       if (run.state !== a.state) {
         asks[i] = fromRun(a, run);
         changed = true;

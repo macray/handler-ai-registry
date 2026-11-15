@@ -1,7 +1,7 @@
 # The Tracker's folder
 
-How the Coach agent and the Tracker app share this folder (Handler copies this file here when you
-give the app the folder). Both read and write these files; neither keeps a copy. They are yours
+How the Tracker app and its Coach share this folder (Handler copies this file here when you give
+the app the folder). Both read and write these files; neither keeps a copy. They are yours
 too: open them in any editor, or `log.jsonl` in a spreadsheet tool.
 
 ## `trackers.json`: what you track
@@ -40,12 +40,12 @@ One JSON object per line, appended (an undo in the app rewrites the file without
 
 ## `messages.jsonl`: what the Coach told you
 
-One JSON object per line, appended by the agent, never rewritten:
+One JSON object per line, appended by the Coach, never rewritten:
 
 ```json
 {"id": "m_9c0d1e2f", "at": "2026-10-24T20:00:00Z", "text": "5 of 8 glasses so far: three more before bed and you are there."}
 ```
 
 - `id`: `m_` and 8 hex digits. `text`: what it said, as you would say it (the app shows it).
-- Append a line **before** giving the run's result, for every message: this file is the agent's
+- Append a line **before** giving the run's result, for every message: this file is the Coach's
   memory of what it already told you.

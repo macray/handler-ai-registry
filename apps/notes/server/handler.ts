@@ -1,5 +1,5 @@
-// What the backend may ask handler: notifications (needs.notify), runs of the agents the person
-// gave its needs (needs.agents), the folders they gave (needs.files).
+// What the backend may ask handler: notifications (needs.notify), runs of its jobs
+// ([jobs.<name>]), the folders the person gave (needs.files).
 
 /** The folders given for its files needs, by need: `files().notes`. */
 export function files(): Record<string, string> {
@@ -14,26 +14,34 @@ export async function notify(title: string, opts: { body?: string; person?: stri
 
 export type Run = {
   id: string;
-  agent: string; // the need
+  job: string; // one of its [jobs.<name>]
+  // what started it: this code (runJob), one of its actions and how the person asked it, or an
+  // automation
+  startedBy:
+    | { by: "code" }
+    | { by: "action"; action: string; via: "ask" | "try" | "nudge" }
+    | { by: "automation"; automation: string };
   sessionId: string;
   state: "waiting" | "running" | "succeeded" | "failed" | "cancelled";
-  at: string;
+  at: string; // when it was started
+  endedAt?: string; // once it ended
   result?: { status: "ok" | "attention" | "failed"; summary: string; [key: string]: unknown };
-  error?: string;
+  error?: string; // failed: why
+  thenError?: string; // its job's `then` route failed: why (never called again)
 };
 
-/** Start a run of the agent the person gave one of its needs (`needs.agents.<agent>`), with its
- * form's fields. Only while answering the owner's request: pass that request, whose
+/** Start a run of one of its jobs (`[jobs.<job>]`), run by the Who works the person chose, with
+ * its form's fields. Only while answering the owner's request: pass that request, whose
  * X-HANDLER-Start header lets it start. Its result also goes to the person's inbox when it ends. */
-export async function runAgent(
+export async function runJob(
   request: Request,
-  agent: string,
+  job: string,
   fields: Record<string, unknown> = {},
 ): Promise<Run> {
   const start = request.headers.get("x-handler-start");
-  if (!start) throw new Error("runAgent: only while answering the owner's request");
-  const [status, answer] = await call("POST", "/runs", { agent, fields, start });
-  if (status !== 202) throw new Error(`runAgent: ${answer.error ?? status}`);
+  if (!start) throw new Error("runJob: only while answering the owner's request");
+  const [status, answer] = await call("POST", "/runs", { job, fields, start });
+  if (status !== 202) throw new Error(`runJob: ${answer.error ?? status}`);
   return answer as Run;
 }
 
@@ -44,6 +52,7 @@ export async function getRun(id: string): Promise<Run> {
   return answer as Run;
 }
 
+/** Stop a run that is waiting or running: it ends `cancelled`, and its job's `then` is not called. */
 export async function cancelRun(id: string): Promise<Run> {
   const [status, answer] = await call("POST", `/runs/${encodeURIComponent(id)}/cancel`);
   if (status !== 200) throw new Error(`cancelRun: ${answer.error ?? status}`);
@@ -53,7 +62,7 @@ export async function cancelRun(id: string): Promise<Run> {
 /** One request to handler's socket: its status and its JSON answer. */
 async function call(method: string, path: string, payload?: unknown): Promise<[number, Record<string, unknown>]> {
   const socket = process.env.HANDLER_APP_API;
-  if (!socket) throw new Error("add `notify = true` or [needs.agents.<name>] to app.toml");
+  if (!socket) throw new Error("add `notify = true` or [jobs.<name>] to app.toml");
   const res = await fetch(`http://handler${path}`, {
     method,
     unix: socket,

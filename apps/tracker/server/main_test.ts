@@ -1,6 +1,6 @@
 // Run by `bun test`, and by handler before every deploy (the deploy fails if a test fails).
 // Tests get no network and may only write in HANDLER_APP_DATA: each one gets its own folders there,
-// and a fake agent.
+// and a fake Coach job.
 import { expect, test } from "bun:test";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { match } from "./actions.ts";
@@ -22,9 +22,9 @@ async function setup(runs: Run[] = []): Promise<Context & { folder: string; aske
     asked,
     store: new Store(folder),
     data: base,
-    agent: {
+    coach: {
       run: (request, fields) => {
-        if (!request.headers.get("x-handler-start")) return Promise.reject(new Error("runAgent: only while answering the owner's request"));
+        if (!request.headers.get("x-handler-start")) return Promise.reject(new Error("runJob: only while answering the owner's request"));
         asked.push(fields);
         return Promise.resolve(runs[0]);
       },
@@ -145,8 +145,8 @@ test("a word names a tracker by its id, its name's words or its unit", () => {
   expect(match(trackers, "coffee")).toBeUndefined();
 });
 
-test("a question to the Coach is a run of the agent, from the owner's request only", async () => {
-  const run: Run = { id: "r_1", agent: "coach", sessionId: "s_1", state: "running", at: "2026-10-24T10:00:00Z" };
+test("a question to the Coach is a run of its job, from the owner's request only", async () => {
+  const run: Run = { id: "r_1", job: "coach", startedBy: { by: "code" }, sessionId: "s_1", state: "running", at: "2026-10-24T10:00:00Z" };
   const done: Run = { ...run, id: "r_1", state: "succeeded", result: { status: "ok", summary: "Six days of eight glasses." } };
   const ctx = await setup([run]);
   const asked = await call(ctx, "POST", "/api/ask", { request: "How was my week?" });
@@ -154,7 +154,7 @@ test("a question to the Coach is a run of the agent, from the owner's request on
   expect(ctx.asked).toEqual([{ request: "How was my week?" }]);
   expect(asked.body.asks[0]).toMatchObject({ runId: "r_1", state: "running" });
 
-  ctx.agent.get = () => Promise.resolve(done);
+  ctx.coach.get = () => Promise.resolve(done);
   const later = await call(ctx, "GET", "/api/state");
   expect(later.body.asks[0]).toMatchObject({ state: "succeeded", summary: "Six days of eight glasses." });
 
@@ -162,7 +162,7 @@ test("a question to the Coach is a run of the agent, from the owner's request on
   expect((await call(ctx, "POST", "/api/ask", { request: " " })).status).toBe(400);
 });
 
-test("what the agent told you is read from messages.jsonl, newest first; a broken line is skipped", async () => {
+test("what the Coach told you is read from messages.jsonl, newest first; a broken line is skipped", async () => {
   const ctx = await setup();
   await writeFile(
     `${ctx.folder}/messages.jsonl`,

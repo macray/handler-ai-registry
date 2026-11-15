@@ -5,7 +5,7 @@ open and review pull requests, read issues and Actions runs, call the API, all a
 one token you give.
 
 - **Needs**: a fine-grained personal access token, limited to the repositories the agent works on
-  (`PROVISIONING.md` says which permissions, and how to protect your default branch).
+  (`CONNECT.md` says which permissions, and how to protect your default branch).
 - **Reaches**: github.com, api.github.com, uploads.github.com, codeload.github.com and
   `*.githubusercontent.com`. The token is only sent to the first three; the agent gets a stand-in.
 - **Skill**: `github`, what the agent may do alone and what it asks you first (merging, pushing to

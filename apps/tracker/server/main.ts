@@ -1,11 +1,11 @@
 // Entry point. handler runs `bun run server/main.ts` in a sandbox with:
 //   HANDLER_APP_DATA    the app's own data folder (asks.json: your last questions)
 //   HANDLER_APP_SOCKET  the Unix socket to serve on (handler forwards /api/… of the app's address here)
-//   HANDLER_APP_FILES   the folders you gave its needs: `log` (trackers.json, log.jsonl), shared with the agent
+//   HANDLER_APP_FILES   the folders you gave its needs: `log` (trackers.json, log.jsonl), shared with its Coach job
 // Without HANDLER_APP_SOCKET (`bun run dev`), it serves on 127.0.0.1:8787 for the UI's dev server,
-// on the folder .data/tracker and without an agent.
+// on the folder .data/tracker, where its job cannot run (no Handler).
 import { mkdirSync } from "node:fs";
-import { files, getRun, runAgent } from "./handler.ts";
+import { files, getRun, runJob } from "./handler.ts";
 import { type Context, handle } from "./routes.ts";
 import { Store } from "./store.ts";
 
@@ -18,8 +18,8 @@ if (!socket) mkdirSync(folder, { recursive: true });
 const ctx: Context = {
   store: new Store(folder),
   data,
-  agent: {
-    run: (request, fields) => runAgent(request, "coach", fields),
+  coach: {
+    run: (request, fields) => runJob(request, "coach", fields),
     get: getRun,
   },
 };

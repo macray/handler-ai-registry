@@ -9,7 +9,7 @@ or any site you allow it.
   and the browser opens as a window on your screen; without one it is headless and the agent shows
   screenshots. The connection's `headless` setting keeps it headless anyway.
 - **Needs**: the toolbox's Chromium (installing the tool adds the `chromium` system package when
-  the toolbox lacks it), and a connection, with no secret (`PROVISIONING.md`).
+  the toolbox lacks it), and a connection, with no secret (`CONNECT.md`).
 - **Reaches**: nothing of its own: the sites the agent visits, which you allow for the agent
   (log-only mode shows which hosts a site needs). A server the agent starts in its sandbox needs
   nothing.

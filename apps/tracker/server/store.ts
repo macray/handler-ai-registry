@@ -1,8 +1,8 @@
-// The Tracker's data, in the folder you gave it (shared with the Coach agent, read-write on both sides):
+// The Tracker's data, in the folder you gave it (shared with its Coach job, read-write on both sides):
 //   trackers.json        what you track: {"trackers": [Tracker, …]}
 //   log.jsonl            one Entry per line: what you logged (appended; an undo rewrites it)
-//   messages.jsonl       one Message per line: appended by the agent (what it told you)
-// The format is written down for the agent in agent/README.md. Both sides may write at once: read
+//   messages.jsonl       one Message per line: appended by the Coach (what it told you)
+// The format is written down for the Coach in log/README.md. Both sides may write at once: read
 // again just before changing, write whole files to a temporary file then rename it; append-only
 // lines are one short write each.
 
@@ -57,7 +57,7 @@ export class Store {
     );
   }
 
-  /** What the agent told you, newest first. */
+  /** What the Coach told you, newest first. */
   async messages(limit = 20): Promise<Message[]> {
     const all = (await this.lines<Message>("messages.jsonl")).filter((m) => typeof m.id === "string" && typeof m.text === "string");
     return all.reverse().slice(0, limit);

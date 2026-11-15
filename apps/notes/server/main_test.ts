@@ -1,6 +1,6 @@
 // Run by `bun test`, and by handler before every deploy (the deploy fails if a test fails).
 // Tests get no network and may only write in HANDLER_APP_DATA: each one gets its own folders there,
-// and a fake agent.
+// and a fake Scribe job.
 import { expect, test } from "bun:test";
 import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import type { Run } from "./handler.ts";
@@ -27,7 +27,7 @@ Hi all, thanks for today.
 Open: who owns the billing page?
 `;
 
-const run: Run = { id: "r_1", agent: "scribe", sessionId: "s_1", state: "running", at: "2026-10-24T10:00:00Z" };
+const run: Run = { id: "r_1", job: "scribe", startedBy: { by: "code" }, sessionId: "s_1", state: "running", at: "2026-10-24T10:00:00Z" };
 
 async function setup(): Promise<Context & { folder: string; asked: unknown[] }> {
   const base = `${root}/test-${crypto.randomUUID()}`;
@@ -39,9 +39,9 @@ async function setup(): Promise<Context & { folder: string; asked: unknown[] }> 
     asked,
     store: new Store(folder),
     data: base,
-    agent: {
+    scribe: {
       run: (request, fields) => {
-        if (!request.headers.get("x-handler-start")) return Promise.reject(new Error("runAgent: only while answering the owner's request"));
+        if (!request.headers.get("x-handler-start")) return Promise.reject(new Error("runJob: only while answering the owner's request"));
         asked.push(fields);
         return Promise.resolve(run);
       },
@@ -57,7 +57,7 @@ async function call(ctx: Context, method: string, path: string, body?: unknown, 
   return { status: res.status, body: (await res.json()) as Record<string, any> };
 }
 
-/** A note as if written earlier, and what the agent made of it. */
+/** A note as if written earlier, and what Scribe made of it. */
 async function written(ctx: { folder: string }, name: string, note: string, actions?: string): Promise<void> {
   await mkdir(`${ctx.folder}/notes`, { recursive: true });
   await writeFile(`${ctx.folder}/notes/${name}.md`, note);
@@ -81,7 +81,7 @@ test("an empty folder is no notes yet", async () => {
   expect(body.messages).toEqual([]);
 });
 
-test("a note saved is a file of notes/, and starts the agent on it", async () => {
+test("a note saved is a file of notes/, and starts Scribe on it", async () => {
   const ctx = await setup();
   const saved = await call(ctx, "POST", "/api/notes", { text: "Sam sends the quote Monday.\nI check the budget.", title: "Call with Sam" });
   expect(saved.status).toBe(201);
@@ -97,7 +97,7 @@ test("a note saved is a file of notes/, and starts the agent on it", async () =>
   expect((await call(ctx, "POST", "/api/notes", { text: "  " })).status).toBe(400);
 });
 
-test("a note is saved even when the agent cannot start: the page says why", async () => {
+test("a note is saved even when Scribe cannot start: the page says why", async () => {
   const ctx = await setup();
   const saved = await call(ctx, "POST", "/api/notes", { text: "An idea" }, false);
   expect(saved.status).toBe(201);
@@ -105,7 +105,7 @@ test("a note is saved even when the agent cannot start: the page says why", asyn
   expect(saved.body.asks[0]).toMatchObject({ state: "failed", error: "only while answering the owner's request" });
 });
 
-test("reads what the agent made of a note: actions with owner and day, decisions, questions, follow-up", async () => {
+test("reads what Scribe made of a note: actions with owner and day, decisions, questions, follow-up", async () => {
   const ctx = await setup();
   await written(ctx, "2026-10-24-1030-weekly-sync", "# Weekly sync\n\nnotes…", ACTIONS);
   await written(ctx, "idea", "Just an idea"); // dropped from an editor, not done yet
@@ -139,7 +139,7 @@ test("ticks an action in its file, its box only", async () => {
   expect((await call(ctx, "POST", "/api/notes/..%2Fsecret/actions/3", { done: true })).status).toBe(400);
 });
 
-test("deletes a note and what the agent made of it", async () => {
+test("deletes a note and what Scribe made of it", async () => {
   const ctx = await setup();
   await written(ctx, "sync", "# Sync", ACTIONS);
   const { body } = await call(ctx, "DELETE", "/api/notes/sync");
@@ -147,7 +147,7 @@ test("deletes a note and what the agent made of it", async () => {
   expect(await readdir(`${ctx.folder}/actions`)).toEqual([]);
 });
 
-test("its actions: a note taken starts the agent; what is open, mine or everyone's, the late first", async () => {
+test("its actions: a note taken starts Scribe; what is open, mine or everyone's, the late first", async () => {
   const ctx = await setup();
   const taken = await call(ctx, "POST", "/api/actions/note", { text: "Call with Sam: he sends the quote Monday" });
   expect(taken.body.status).toBe("ok");
@@ -163,13 +163,13 @@ test("its actions: a note taken starts the agent; what is open, mine or everyone
   expect((await call(ctx, "POST", "/api/actions/nope", {})).status).toBe(404);
 });
 
-test("a question is a run of the agent, from the owner's request only", async () => {
+test("a question is a run of Scribe, from the owner's request only", async () => {
   const ctx = await setup();
   const asked = await call(ctx, "POST", "/api/ask", { request: "What did we decide about pricing?" });
   expect(asked.status).toBe(201);
   expect(ctx.asked).toEqual([{ request: "What did we decide about pricing?" }]);
   const done: Run = { ...run, state: "succeeded", result: { status: "ok", summary: "Pricing stays as it is until March." } };
-  ctx.agent.get = () => Promise.resolve(done);
+  ctx.scribe.get = () => Promise.resolve(done);
   expect((await call(ctx, "GET", "/api/state")).body.asks[0]).toMatchObject({ state: "succeeded", summary: "Pricing stays as it is until March." });
   expect((await call(ctx, "POST", "/api/ask", { request: "Again?" }, false)).status).toBe(409);
   expect((await call(ctx, "POST", "/api/ask", { request: "" })).status).toBe(400);

@@ -1,7 +1,7 @@
 # The Notes' folder
 
-How the Scribe agent and the Notes app share this folder (Handler copies this file here when you
-give the app the folder). Both read and write these files; neither keeps a copy. They are yours
+How the Notes app and its Scribe share this folder (Handler copies this file here when you give
+the app the folder). Both read and write these files; neither keeps a copy. They are yours
 too: write a note in any editor and drop it in `notes/`, read the actions in any markdown viewer.
 
 ## `notes/<name>.md`: your notes
@@ -13,7 +13,7 @@ you changes a note.
 
 ## `actions/<name>.md`: what Scribe made of the note of the same name
 
-Written once by the agent, for each note that has none yet (a note without one is "not done
+Written once by Scribe, for each note that has none yet (a note without one is "not done
 yet"); the app then only ticks the boxes. Sections, each optional, in this order:
 
 ```markdown
@@ -44,12 +44,12 @@ I send the Q3 report to Sam by Tuesday. Open: who owns the billing page?
 
 ## `messages.jsonl`: what Scribe told you
 
-One JSON object per line, appended by the agent, never rewritten:
+One JSON object per line, appended by Scribe, never rewritten:
 
 ```json
 {"id": "m_9c0d1e2f", "at": "2026-10-24T09:00:00Z", "text": "Late: the Q3 report to Sam (due Tuesday)."}
 ```
 
 - `id`: `m_` and 8 hex digits. `text`: what it said, as you would say it (the app shows it).
-- Append a line **before** giving the run's result, for every message: this file is the agent's
+- Append a line **before** giving the run's result, for every message: this file is Scribe's
   memory of what it already told you.

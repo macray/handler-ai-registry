@@ -1,5 +1,5 @@
 # GitHub tool (contract G.1, handler.tool/v1): the GitHub CLI (`gh`) and git over HTTPS, as the
-# account behind one token. A connection gives the token; see PROVISIONING.md for the token to create.
+# account behind one token. A connection gives the token; see CONNECT.md for the token to create.
 apiVersion = "handler.tool/v1"
 name = "github"
 description = "GitHub CLI (gh) and git over HTTPS, as the account of a token"
@@ -8,6 +8,9 @@ commands = ["gh"]
 needs = ["git"]  # the toolbox's git: clone, fetch, push, with `gh` as its credential helper
 # Offline: prints the version, reaches nothing.
 check = ["gh", "--version"]
+# Run after a connection is saved, as its agents get the tool: the account the token is of, and
+# whether GitHub accepts it (a revoked or mistyped token fails here, not in an agent's session).
+connectionCheck = ["gh", "auth", "status"]
 
 # github.com: git over HTTPS (clone, fetch, push) and the web pages `gh` links to; api.github.com:
 # every `gh` command; uploads.github.com: release assets uploaded; codeload.github.com: source

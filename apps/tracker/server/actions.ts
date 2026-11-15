@@ -4,7 +4,7 @@
 //   POST /api/actions/log      {what, amount?, day?, note?}   logged on the tracker it names (made if none)
 //   POST /api/actions/today    {day?}                         where each tracker is today
 //
-// "How was my week?" is done by the Coach agent (app.toml), not here.
+// "How was my week?" is done by the Coach job (app.toml), not here.
 import { amount, summaries, today } from "./stats.ts";
 import { DAY, InputError, type Store, type Tracker, slug } from "./store.ts";
 

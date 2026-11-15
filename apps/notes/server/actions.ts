@@ -1,15 +1,15 @@
 // Notes' actions, what you can ask it in a sentence (app.toml [actions], contract H.12), done by
 // its code: each answers {status, summary, data?}, the summary one or two sentences readable aloud.
 //
-//   POST /api/actions/note    {text, title?}   a note saved, and the agent started on it
+//   POST /api/actions/note    {text, title?}   a note saved, and Scribe started on it
 //   POST /api/actions/open    {who?, day?}     the actions still open: yours, or everyone's
 //
-// "What did we decide about…?" is done by the agent (app.toml), not here.
+// "What did we decide about…?" is done by its Scribe job (app.toml), not here.
 import { DAY, InputError, type Item, type Note, type Store } from "./store.ts";
 
 export type ActionResult = { status: "ok" | "attention" | "failed"; summary: string; data?: unknown };
 
-/** Starts the agent on the notes not done yet: an error's message when it could not. */
+/** Starts Scribe on the notes not done yet: an error's message when it could not. */
 export type Start = () => Promise<string | null>;
 
 export async function act(store: Store, name: string, body: Record<string, unknown>, start: Start): Promise<ActionResult | null> {
@@ -22,7 +22,7 @@ async function note(store: Store, body: Record<string, unknown>, start: Start): 
   const name = await store.add(body);
   const title = (await store.notes()).find((n) => n.name === name)?.title ?? name;
   const failed = await start();
-  if (failed) return { status: "attention", summary: `Saved “${title}”, but your agent could not start: ${failed}`, data: { name } };
+  if (failed) return { status: "attention", summary: `Saved “${title}”, but Scribe could not start: ${failed}`, data: { name } };
   return { status: "ok", summary: `Saved “${title}”. Its actions come in a minute or two, here and in your inbox.`, data: { name } };
 }
 

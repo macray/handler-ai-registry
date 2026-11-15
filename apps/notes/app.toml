@@ -1,33 +1,46 @@
 # Notes: paste your notes (a meeting, a call, a brain dump), get the action items, the decisions,
 # the open questions and a follow-up to send; tick your actions as you do them (contract H,
-# handler.app/v1). Nothing here is yours: you give it a folder and an agent when you install it.
+# handler.app/v1). Nothing here is yours: you give it a folder, and choose who works on its job,
+# when you install it.
 apiVersion = "handler.app/v1"
 name = "notes"
-version = "0.1.1"
+version = "0.2.0"
 description = "Paste your notes, get the actions, decisions and a follow-up; see what's still open"
 
 [needs.files.notes]
 description = "Where your notes are kept (notes/, actions/), shared with Scribe"
 mode = "rw"
-init = ["agent/README.md"]      # the folder's format, for the agent and the app
+init = ["notes/README.md"]      # the folder's format, for the job and the app
 
-[needs.agents.scribe]
+# Its work that needs a model, run by the Who works you choose; its instructions: jobs/scribe.md.
+# It writes the folder: what it made of each note (actions/), and what it told you.
+[jobs.scribe]
 description = "Turns your notes into actions, decisions and a follow-up, and tells you what's still open"
-from = "agent"                  # agent.toml, instructions.md, interface.json
-worksIn = "notes"
+files = { notes = "write" }
+worksIn = ["notes"]
+[jobs.scribe.fields]
+type = "object"
+properties.request = { type = "string", title = "Request", "x-handler" = "long-text" }
+[jobs.scribe.result]
+type = "object"
+required = ["status", "summary"]
+properties.status = { enum = ["ok", "attention", "failed"], title = "Status" }
+properties.summary = { type = "string", title = "Summary" }
 
-# Made from the app's page (Manage), each off until you turn it on; results come to your inbox.
+# Installed with the app, each off until you turn it on (optional); results come to your inbox.
 [[automations]]
 description = "Notes you dropped in the folder turned into actions, every 2 hours"
 when = { every = "2h" }
-run = { agent = "scribe", input = { fields = { request = "Turn my new notes into actions. If there are none, say nothing." } } }
+optional = true
+run = { job = "scribe", input = { fields = { request = "Turn my new notes into actions. If there are none, say nothing." } } }
 
 [[automations]]
 description = "What's still open for you, weekdays at 9:00"
 when = { at = "09:00", days = ["mon", "tue", "wed", "thu", "fri"] }
-run = { agent = "scribe", input = { fields = { request = "Morning: what is late or due today among my actions, and the one to do first." } } }
+optional = true
+run = { job = "scribe", input = { fields = { request = "Morning: what is late or due today among my actions, and the one to do first." } } }
 
-# Its actions, what you can ask it in a sentence (H.12): its code answers at once; questions on your notes are its agent's.
+# Its actions, what you can ask it in a sentence (H.12): its code answers at once; questions on your notes are its job's.
 [actions.note]
 description = "Take a note (of a meeting, a call, an idea), then turn it into actions"
 examples = ["Take a note: call with Sam, he'll send the quote Monday, I must check the budget", "Note that we moved the launch to March"]
@@ -50,4 +63,4 @@ properties.day = { type = "string", title = "Day", pattern = "^\\d{4}-\\d{2}-\\d
 [actions.question]
 description = "Answer a question from my notes: what was decided, who said what, what changed"
 examples = ["What did we decide about pricing?", "When did Sam promise the quote?", "Summarise this week's meetings"]
-agent = "scribe"
+job = "scribe"

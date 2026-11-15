@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Notes: write or paste notes, Scribe (your agent) turns each into actions, decisions, questions
+  // Notes: write or paste notes, Scribe (its job) turns each into actions, decisions, questions
   // and a follow-up; your open actions on top. Everything is in the folder you gave it (the backend
   // reads and writes it), so a note dropped there from an editor shows up here too.
   import ActionRow from "./ActionRow.svelte";

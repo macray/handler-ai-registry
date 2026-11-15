@@ -7,7 +7,7 @@
 //   DELETE /api/trackers/:id             (what was logged for it stays in log.jsonl)
 //   POST   /api/log                      {tracker, amount?, day?, note?}: amount defaults to the tracker's step
 //   DELETE /api/log/:id                  an undo
-//   POST   /api/ask                      {request}: a run of the Coach agent (only from your click)
+//   POST   /api/ask                      {request}: a run of the Coach job (only from your click)
 //   POST   /api/actions/:name            what you ask in a sentence, done by the app's code (actions.ts)
 //
 // The page sends its own day (`today`): the day on your clock, not the server's.
@@ -17,7 +17,7 @@ import type { Run } from "./handler.ts";
 import { summaries, today as serverToday } from "./stats.ts";
 import { DAY, InputError, missing, type Store } from "./store.ts";
 
-/** One question you asked the agent, kept in the app's own data (asks.json). */
+/** One question you asked the Coach, kept in the app's own data (asks.json). */
 export type Ask = {
   runId: string;
   request: string;
@@ -28,11 +28,11 @@ export type Ask = {
   error?: string;
 };
 
-/** What the routes use: the shared folder, the app's own data folder, the agent. */
+/** What the routes use: the shared folder, the app's own data folder, its Coach job. */
 export type Context = {
   store: Store;
   data: string; // HANDLER_APP_DATA
-  agent: {
+  coach: {
     run(request: Request, fields: Record<string, unknown>): Promise<Run>;
     get(id: string): Promise<Run>;
   };
@@ -96,9 +96,9 @@ async function ask(ctx: Context, req: Request, today: string): Promise<Response>
   if (request.length > 2000) throw new InputError("request: 2000 characters at most");
   let run: Run;
   try {
-    run = await ctx.agent.run(req, { request });
+    run = await ctx.coach.run(req, { request });
   } catch (e) {
-    return Response.json({ error: (e as Error).message.replace(/^runAgent: /, "") }, { status: 409 });
+    return Response.json({ error: (e as Error).message.replace(/^runJob: /, "") }, { status: 409 });
   }
   const asks = await readAsks(ctx);
   asks.unshift(fromRun({ runId: run.id, request, at: run.at, state: run.state }, run));
@@ -113,7 +113,7 @@ async function state(ctx: Context, today: string) {
   for (const [i, a] of asks.entries()) {
     if (a.state !== "waiting" && a.state !== "running") continue;
     try {
-      const run = await ctx.agent.get(a.runId);
+      const run = await ctx.coach.get(a.runId);
       if (run.state !== a.state) {
         asks[i] = fromRun(a, run);
         changed = true;

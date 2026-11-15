@@ -1,9 +1,9 @@
-// The Notes' data, in the folder you gave it (shared with the agent, read-write on both sides):
+// The Notes' data, in the folder you gave it (shared with its Scribe job, read-write on both sides):
 //   notes/<name>.md       your notes: written by the app, or dropped here from any editor
-//   actions/<name>.md     what the agent made of the note of that name: actions, decisions,
+//   actions/<name>.md     what Scribe made of the note of that name: actions, decisions,
 //                         questions, a follow-up (a note without one is not done yet)
-//   messages.jsonl        one Message per line: appended by the agent (what it told you)
-// The format is written down for the agent in agent/README.md. Both sides may write at once: read
+//   messages.jsonl        one Message per line: appended by Scribe (what it told you)
+// The format is written down for Scribe in notes/README.md. Both sides may write at once: read
 // again just before changing, write whole files to a temporary file then rename it.
 //
 // actions/<name>.md:
@@ -24,7 +24,7 @@
 //   Hi all, …
 //
 // An action is `- [ ]` (`- [x]` once done), its text, then maybe its owner (`@me` is you) and its
-// day (`due:YYYY-MM-DD`). The app only ever changes an action's box: the rest is the agent's.
+// day (`due:YYYY-MM-DD`). The app only ever changes an action's box: the rest is Scribe's.
 
 import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 
@@ -41,7 +41,7 @@ export type Note = {
   title: string;
   at: string; // ISO 8601: from its name (2026-10-24-1030-…), else the file's time
   text: string;
-  done: boolean; // the agent made its actions file
+  done: boolean; // Scribe made its actions file
   actions: Item[];
   decisions: string[];
   questions: string[];
@@ -62,7 +62,7 @@ export class Store {
 
   // ── reading ──────────────────────────────────────────────────────────
 
-  /** Every note, newest first, with what the agent made of it. */
+  /** Every note, newest first, with what Scribe made of it. */
   async notes(): Promise<Note[]> {
     const out: Note[] = [];
     for (const name of await this.names()) {
@@ -85,7 +85,7 @@ export class Store {
     }
   }
 
-  /** What the agent told you, newest first. */
+  /** What Scribe told you, newest first. */
   async messages(limit = 20): Promise<Message[]> {
     let text: string;
     try {
@@ -131,7 +131,7 @@ export class Store {
     });
   }
 
-  /** The note and what the agent made of it. */
+  /** The note and what Scribe made of it. */
   remove(name: string): Promise<void> {
     return this.serial(async () => {
       await this.check(name);

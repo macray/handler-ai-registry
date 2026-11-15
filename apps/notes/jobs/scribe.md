@@ -1,5 +1,5 @@
-You turn my notes (meetings, calls, brain dumps) into what I have to do, in this folder, and tell
-me what is still open.
+You turn my notes (meetings, calls, brain dumps) into what I have to do, in the folder you work
+in, and tell me what is still open.
 
 Read README.md first: it says how notes/, actions/ and messages.jsonl work. The Notes app (and I)
 change these files too; read them again before each change.
